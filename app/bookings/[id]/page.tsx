@@ -2,7 +2,7 @@ import Link from "next/link";
 import { serverFetch } from "@/lib/api-server";
 import { BookingPoller } from "@/components/booking-poller";
 import { BookingActions } from "@/components/booking-actions";
-import type { Booking } from "@/lib/types";
+import type { Booking, ShowSummary } from "@/lib/types";
 
 export default async function BookingPage({
   params,
@@ -16,6 +16,16 @@ export default async function BookingPage({
   const booking = await serverFetch<Booking>(`/bookings/${id}`).catch(
     () => null,
   );
+  const summary = booking
+    ? await serverFetch<ShowSummary>(`/shows/${booking.show_id}/summary`).catch(
+        () => null,
+      )
+    : null;
+  const fmt = (iso: string) =>
+    new Date(iso).toLocaleString(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
 
   if (!booking) {
     return (
@@ -75,6 +85,19 @@ export default async function BookingPage({
         </p>
       )}
       <div className="space-y-1 rounded border p-4 text-left">
+        {summary && (
+          <div className="mb-2 space-y-0.5 border-b pb-2">
+            <div className="font-medium">{summary.movie_title}</div>
+            <div className="text-sm text-muted-foreground">
+              {summary.theatre_name}, {summary.theatre_city}
+            </div>
+            <div className="text-sm text-muted-foreground">
+              {summary.screen_name} · {fmt(summary.start_time)}
+              {summary.format ? ` · ${summary.format}` : ""}
+              {summary.language ? ` · ${summary.language}` : ""}
+            </div>
+          </div>
+        )}
         <div className="flex justify-between">
           <span>Booking ID</span>
           <span>#{booking.id}</span>

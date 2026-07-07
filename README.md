@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# bookmyshow-web
 
-## Getting Started
+A **BookMyShow-style** movie-booking frontend built with **Next.js 16** (App
+Router), **React 19**, **TypeScript**, and **Tailwind CSS**. Talks to a FastAPI
+backend through a server-side BFF proxy so JWTs stay in an httpOnly cookie and
+never touch the browser.
 
-First, run the development server:
+## Features
+
+- **Browse & discover** — cities, movies, and shows with search + city/date
+  filters.
+- **Seat map** — live availability with per-seat-type pricing; short-lived
+  holds during checkout.
+- **Payments** — Razorpay Checkout with automatic close on failure/dismiss;
+  server-verified signature on the API side.
+- **My bookings** — recent-first list with movie, theatre, screen, and start
+  time inline; a detail page with the full show context and cancel action for
+  live bookings.
+- **Auth** — email/password via the API; JWT stored in an httpOnly cookie set
+  by the BFF route.
+- **BFF proxy** — a single catch-all route (`app/api/proxy/[...path]`) forwards
+  requests to the API with the JWT attached, so no CORS handling is needed in
+  the browser.
+
+## Tech stack
+
+Next.js 16 (App Router, RSC) · React 19 · TypeScript 5 · Tailwind CSS ·
+Razorpay Checkout JS.
+
+## Getting started
 
 ```bash
+npm install
+cp .env.example .env.local     # fill in the values below
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Environment
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+BACKEND_URL=http://localhost:8000        # FastAPI base URL (server-side only)
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+```
 
-## Learn More
+## Project layout
 
-To learn more about Next.js, take a look at the following resources:
+```
+app/                    App Router pages (server components by default)
+  api/proxy/[...path]/  BFF: forwards to BACKEND_URL with the JWT cookie
+  bookings/             My bookings list + detail
+  shows/[id]/           Show page (seat map + checkout)
+components/             UI + client components (seat-map, booking-poller, ...)
+lib/
+  api-server.ts         Server-side fetch helper
+  api.ts                Client-side fetch helper (goes through the proxy)
+  types.ts              Types mirrored from the API's Pydantic schemas
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deployment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Deployed on **Vercel**. Set `BACKEND_URL` and `NEXT_PUBLIC_APP_URL` on the
+project's environment variables and push to `main`.
