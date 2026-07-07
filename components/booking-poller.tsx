@@ -1,12 +1,10 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type { Booking } from "@/lib/types";
+import type { Booking, ShowSummary } from "@/lib/types";
 
-// While the booking is PENDING (payment verify in flight), poll /bookings/:id
-// until the backend flips it to CONFIRMED / FAILED / EXPIRED. The confirmation
-// page mounts this only when the initial server-fetched status is PENDING.
 export function BookingPoller({ initial }: { initial: Booking }) {
   const { data: booking } = useQuery({
     queryKey: ["booking", initial.id],
@@ -15,6 +13,19 @@ export function BookingPoller({ initial }: { initial: Booking }) {
     refetchInterval: (q) =>
       q.state.data?.status === "PENDING" ? 1500 : false,
   });
+
+  const [summary, setSummary] = useState<ShowSummary | null>(null);
+  useEffect(() => {
+    api<ShowSummary>(`/shows/${initial.show_id}/summary`)
+      .then(setSummary)
+      .catch(() => {});
+  }, [initial.show_id]);
+
+  const fmt = (iso: string) =>
+    new Date(iso).toLocaleString(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
 
   const pending = booking.status === "PENDING";
   const confirmed = booking.status === "CONFIRMED";
@@ -41,6 +52,19 @@ export function BookingPoller({ initial }: { initial: Booking }) {
         </p>
       )}
       <div className="space-y-1 rounded border p-4 text-left">
+        {summary && (
+          <div className="mb-2 space-y-0.5 border-b pb-2">
+            <div className="font-medium">{summary.movie_title}</div>
+            <div className="text-sm text-muted-foreground">
+              {summary.theatre_name}, {summary.theatre_city}
+            </div>
+            <div className="text-sm text-muted-foreground">
+              {summary.screen_name} · {fmt(summary.start_time)}
+              {summary.format ? ` · ${summary.format}` : ""}
+              {summary.language ? ` · ${summary.language}` : ""}
+            </div>
+          </div>
+        )}
         <div className="flex justify-between">
           <span>Booking ID</span>
           <span>#{booking.id}</span>
